@@ -4,6 +4,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
+const bcrypt = require('bcryptjs');
 const { query } = require('./db');
 const ai = require('./ai');
 
@@ -70,6 +71,37 @@ router.delete('/gemini-key', requireOwner, async (req, res, next) => {
     await query("DELETE FROM app_settings WHERE key = 'gemini_api_key'");
     ai.setSavedKey('');
     res.json({ ok: true, ai: ai.enabled(), keySource: ai.keySource() });
+  } catch (e) { next(e); }
+});
+
+// Accounts on the site (owner only): list them, and remove other people's accounts with the owner's password.
+router.get('/users', requireOwner, async (req, res, next) => {
+  try {
+    const { rows } = await query(`SELECT u.id, u.name, u.email, u.created_at, COUNT(d.id)::int AS items
+      FROM users u LEFT JOIN docs d ON d.user_id = u.id GROUP BY u.id ORDER BY u.created_at ASC, u.id ASC LIMIT 1000`);
+    res.json({ users: rows.map(r => ({ id: r.id, name: r.name, email: r.email, createdAt: r.created_at, items: r.items, you: r.id === req.user.id })) });
+  } catch (e) { next(e); }
+});
+async function checkPassword(req, res) {
+  const { rows } = await query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+  if (await bcrypt.compare(String(req.body?.password || ''), rows[0].password_hash)) return true;
+  res.status(400).json({ code: 'invalid', field: 'password', message: 'That password is not right.' });
+  return false;
+}
+router.post('/users/remove-others', limiter, requireOwner, async (req, res, next) => {
+  try {
+    if (!(await checkPassword(req, res))) return;
+    const r = await query('DELETE FROM users WHERE id <> $1', [req.user.id]);
+    res.json({ ok: true, removed: r.rowCount });
+  } catch (e) { next(e); }
+});
+router.post('/users/:id/remove', limiter, requireOwner, async (req, res, next) => {
+  try {
+    if (req.params.id === req.user.id) return res.status(400).json({ code: 'invalid', message: 'You can’t remove your own owner account here.' });
+    if (!(await checkPassword(req, res))) return;
+    const r = await query('DELETE FROM users WHERE id = $1', [req.params.id]);
+    if (!r.rowCount) return res.status(404).json({ code: 'not_found', message: 'That account is already gone.' });
+    res.json({ ok: true, removed: 1 });
   } catch (e) { next(e); }
 });
 

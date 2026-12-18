@@ -250,12 +250,40 @@ VIEWS.settings = () => {
    ${A?.owner ? `<div class="stack ownerbox"><label class="f">Gemini API key (site owner only)<span class="pwbox"><input type="password" id="gkey" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${A.keySource === 'none' ? 'Paste your key from aistudio.google.com/apikey' : 'Saved key ' + esc(A.keyHint) + '. Paste a new one to replace it'}"></span><span class="hint">Only you can see this box. The key is checked with Google, then stored encrypted on the server. Never share it in chats or messages.</span><span class="ferr" id="gkeyerr" role="alert"></span></label>
     <div class="row"><button class="btn sm" data-act="savegkey" id="gkeybtn">${ic('check', 16)}Save key</button>${A.keySource === 'settings' ? `<button class="btn sm danger" data-act="delgkey">${ic('trash', 16)}Remove key</button>` : ''}</div>
     ${A.keySource === 'server' ? '<p class="tiny muted">A key is also set on the server (GEMINI_API_KEY), and that one is used first.</p>' : ''}</div>` : ''}</div>
+  ${A?.owner ? acctCard() : ''}
   <div class="card stack"><h3>${ic('layers', 18)} Your data</h3><p class="small muted">Export a backup of everything (subjects, notes, flashcards, quizzes, progress) as a JSON file, or import one.</p>
    <div class="row"><button class="btn ghost" data-act="exportdata">${ic('down', 18)}Export backup</button><button class="btn ghost" data-act="importdata">${ic('upload', 18)}Import backup</button><button class="btn danger" data-act="wipe">${ic('trash', 18)}Delete all study data</button></div>
    <p class="tiny muted">${S.docs.size} saved items, stored privately in your account.</p></div>
   <div class="card stack dangerzone"><h3>${ic('x', 18)} Delete account</h3><p class="small muted">Permanently deletes your account and all your study data.</p><button class="btn danger" data-act="delaccount" style="justify-self:start">Delete my account</button></div>
   </div>`;
 };
+function acctCard() {
+  if (S.accts === undefined) { S.accts = null; api('/admin/users').then(r => { S.accts = r.users; if (R.tab === 'settings') render(false); }).catch(e => { S.accts = { error: e.message }; if (R.tab === 'settings') render(false); }); }
+  const L = S.accts, others = Array.isArray(L) ? L.filter(u => !u.you) : [];
+  const day = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return `<div class="card stack" id="acctsec"><h3>${ic('user', 18)} Accounts on your site</h3><p class="small muted">Only you, the site owner, can see this list.</p>
+   ${L === null ? '<p class="small muted"><span class="spin"></span> Loading accounts…</p>' : L.error ? `<p class="ferr">${esc(L.error)}</p>` : `<ul class="acctlist">${L.map(u => `<li><div class="acctinfo"><b>${esc(u.name)}</b>${u.you ? ' <span class="pill">You · owner</span>' : ''}<span class="tiny muted">${esc(u.email)} · joined ${day(u.createdAt)} · ${u.items} study item${u.items === 1 ? '' : 's'}</span></div>${u.you ? '' : `<button class="btn sm ghost" data-act="rmacct" data-id="${esc(u.id)}" aria-label="Remove ${esc(u.email)}">${ic('trash', 16)}Remove</button>`}</li>`).join('')}</ul>
+   ${others.length ? `<button class="btn danger" data-act="rmothers" style="justify-self:start">${ic('trash', 18)}Remove all other accounts (${others.length})</button>` : '<p class="small muted">Yours is the only account.</p>'}`}</div>`;
+}
+function rmModal(title, list, ids) {
+  openModal(`<div class="row" style="gap:12px">${owl(56)}<h2>${esc(title)}</h2></div>
+    <p class="muted">This permanently deletes ${list.length === 1 ? 'this account' : `these ${list.length} accounts`} and all their flashcards, notes, quizzes and progress. ${list.length === 1 ? 'They' : 'These people'} can sign up again later, but their old data won’t come back. This cannot be undone.</p>
+    <ul class="acctlist small">${list.map(u => `<li><div class="acctinfo"><b>${esc(u.name)}</b><span class="tiny muted">${esc(u.email)}</span></div></li>`).join('')}</ul>
+    <label class="f">Type your password to confirm<input type="password" id="rmpw" autocomplete="current-password" autofocus></label><p class="ferr" id="rmerr" role="alert"></p>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="closemodal">Cancel</button><button class="btn danger" data-act="rmgo" data-ids="${esc(ids)}">Remove</button></div>`);
+}
+Object.assign(ACT, {
+  rmacct: d => { const u = S.accts.find(x => x.id === d.id); if (u) rmModal(`Remove ${u.name}’s account?`, [u], u.id); },
+  rmothers: () => { const o = S.accts.filter(u => !u.you); rmModal(`Remove ${o.length} other account${o.length === 1 ? '' : 's'}?`, o, '*'); },
+  rmgo: async (d, el) => {
+    const err = $('#rmerr'); err.textContent = ''; el.disabled = true;
+    try {
+      const body = { password: $('#rmpw').value };
+      const r = d.ids === '*' ? await api('/admin/users/remove-others', { method: 'POST', body }) : await api(`/admin/users/${encodeURIComponent(d.ids)}/remove`, { method: 'POST', body });
+      closeModal(); S.accts = undefined; render(false); toast(`Removed ${r.removed} account${r.removed === 1 ? '' : 's'}`);
+    } catch (e) { err.textContent = e.message; el.disabled = false; }
+  },
+});
 Object.assign(ACT, {
   settheme: d => { put({ ...settings(), theme: d.t }); applyTheme(); render(true); },
   savesettings: async () => {
