@@ -236,3 +236,4 @@ details.pw summary{cursor:pointer;font-weight:800;color:var(--pri-ink);min-heigh
 .badge.got{opacity:1;filter:none;background:var(--soft)}.badge.got span{background:var(--grad);color:#fff;box-shadow:0 4px 0 #4c1d95}
 .goal-row{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:14px}
 .goal-row.done span{text-decoration:line-through;color:var(--mute)}
+.ownerbox{border-top:2px dashed var(--line);padding-top:14px;margin-top:4px}

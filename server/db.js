@@ -34,6 +34,11 @@ CREATE TABLE IF NOT EXISTS docs (
   PRIMARY KEY (user_id, id)
 );
 CREATE INDEX IF NOT EXISTS docs_user_kind ON docs (user_id, kind);
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS ai_usage (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   day DATE NOT NULL,

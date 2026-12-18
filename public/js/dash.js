@@ -226,6 +226,8 @@ KEYS.push(e => { if (e.key === 'Enter' && document.activeElement?.id === 'goalin
 /* ---------- settings & account ---------- */
 VIEWS.settings = () => {
   const st = settings(); const n = displayName();
+  if (S.admin === undefined) { S.admin = null; api('/admin/status').then(r => { S.admin = r; if (R.tab === 'settings') render(false); }).catch(() => { }); }
+  const A = S.admin;
   return `<div class="wrap fade narrow">
   <div class="sec-h"><h2>Settings</h2></div>
   <div class="card stack"><h3>${ic('user', 18)} Account</h3>
@@ -243,8 +245,11 @@ VIEWS.settings = () => {
    ${subjects().length ? `<div class="f">Subjects in this exam<div class="typegrid">${subjects().map(s => `<label class="check"><input type="checkbox" class="exsub" value="${esc(s.id)}" ${(st.examSubs || []).includes(s.id) ? 'checked' : ''}>${esc(s.name)}</label>`).join('')}</div></div>` : ''}
    ${st.examDate ? `<button class="btn sm ghost" data-act="clearexam" style="justify-self:start">${ic('x', 16)}Clear exam</button>` : ''}</div>
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="savesettings">${ic('check')}Save settings</button></div>
-  <div class="card stack"><h3>${ic('spark', 18)} AI</h3><p class="small muted">${aiReady() ? `AI features are powered by Google Gemini${S.config?.model ? ` (${esc(S.config.model)})` : ''}.` : 'Demo mode: AI is off because the server has no GEMINI_API_KEY. Offline tools (flashcards from “Term: definition” lines, Smart Study and quizzes built from your flashcards) still work.'}</p>
-   <div class="row"><span class="aichip ${aiReady() ? 'ready' : 'off'}"><i></i>${aiReady() ? 'AI ready' : 'Demo mode'}</span></div></div>
+  <div class="card stack"><h3>${ic('spark', 18)} AI</h3><p class="small muted">${aiReady() ? `AI features are powered by Google Gemini${S.config?.model ? ` (${esc(S.config.model)})` : ''}.` : (A?.owner ? 'Demo mode: AI is off until you add a Gemini API key below. ' : 'Demo mode: AI is off until the site owner adds a Gemini API key. ') + 'Offline tools (flashcards from “Term: definition” lines, Smart Study and quizzes built from your flashcards) still work.'}</p>
+   <div class="row"><span class="aichip ${aiReady() ? 'ready' : 'off'}"><i></i>${aiReady() ? 'AI ready' : 'Demo mode'}</span></div>
+   ${A?.owner ? `<div class="stack ownerbox"><label class="f">Gemini API key (site owner only)<span class="pwbox"><input type="password" id="gkey" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${A.keySource === 'none' ? 'Paste your key from aistudio.google.com/apikey' : 'Saved key ' + esc(A.keyHint) + '. Paste a new one to replace it'}"></span><span class="hint">Only you can see this box. The key is checked with Google, then stored encrypted on the server. Never share it in chats or messages.</span><span class="ferr" id="gkeyerr" role="alert"></span></label>
+    <div class="row"><button class="btn sm" data-act="savegkey" id="gkeybtn">${ic('check', 16)}Save key</button>${A.keySource === 'settings' ? `<button class="btn sm danger" data-act="delgkey">${ic('trash', 16)}Remove key</button>` : ''}</div>
+    ${A.keySource === 'server' ? '<p class="tiny muted">A key is also set on the server (GEMINI_API_KEY), and that one is used first.</p>' : ''}</div>` : ''}</div>
   <div class="card stack"><h3>${ic('layers', 18)} Your data</h3><p class="small muted">Export a backup of everything (subjects, notes, flashcards, quizzes, progress) as a JSON file, or import one.</p>
    <div class="row"><button class="btn ghost" data-act="exportdata">${ic('down', 18)}Export backup</button><button class="btn ghost" data-act="importdata">${ic('upload', 18)}Import backup</button><button class="btn danger" data-act="wipe">${ic('trash', 18)}Delete all study data</button></div>
    <p class="tiny muted">${S.docs.size} saved items, stored privately in your account.</p></div>
@@ -265,6 +270,23 @@ Object.assign(ACT, {
     const err = $('#pwerr'); err.textContent = '';
     try { await api('/auth/password', { method: 'POST', body: { current: $('#pwcur').value, next: $('#pwnew').value } }); $('#pwcur').value = ''; $('#pwnew').value = ''; toast('Password updated'); }
     catch (e) { err.textContent = e.message; }
+  },
+  savegkey: async () => {
+    const inp = $('#gkey'), err = $('#gkeyerr'), btn = $('#gkeybtn'); err.textContent = '';
+    const key = inp.value.trim(); if (!key) { err.textContent = 'Paste your Gemini API key first.'; inp.focus(); return; }
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Checking with Google…';
+    try {
+      const r = await api('/admin/gemini-key', { method: 'POST', body: { key } });
+      inp.value = ''; S.admin = { ...S.admin, keySource: r.keySource, keyHint: r.keyHint, ai: r.ai };
+      S.config.ai = true; S.config.images = true; S.ai = 'ready'; S.imgAI = true;
+      if ($('#banner').dataset.kind === 'demo') setBanner('');
+      paintAI(); render(true); toast('AI is on! Owlie is ready.');
+    } catch (e) { err.textContent = e.message; btn.disabled = false; btn.innerHTML = 'Save key'; }
+  },
+  delgkey: async () => {
+    if (!(await confirmBox('Remove the AI key?', 'AI features will switch off for everyone on the site until you add a key again.', 'Remove'))) return;
+    try { const r = await api('/admin/gemini-key', { method: 'DELETE' }); S.admin = { ...S.admin, keySource: r.keySource, keyHint: '' }; if (!r.ai) { S.config.ai = false; S.ai = 'off'; S.imgAI = false; setBanner('Demo mode: AI features are off because no Gemini API key is set. Offline tools still work.', 'demo'); } paintAI(); render(true); toast('Key removed'); }
+    catch (e) { toast(e.message); }
   },
   logout: async () => { try { await api('/auth/logout', { method: 'POST', body: {} }); } catch { } S.mode = 'out'; location.href = '/'; },
   delaccount: () => openModal(`<div class="row" style="gap:12px">${owl(56)}<h2>Delete your account?</h2></div><p class="muted">This permanently deletes your account and all ${S.docs.size} study items. Export a backup first if you might want them later. This cannot be undone.</p>

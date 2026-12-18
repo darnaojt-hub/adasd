@@ -403,7 +403,7 @@ Object.assign(ACT, {
   aiinfo: () => openModal(`<div class="row" style="gap:14px">${owl(64, aiReady() ? 'happy' : '')}<h2>${aiReady() ? 'AI is ready' : S.ai === 'wait' ? 'Connecting to AI' : 'Demo mode: AI is off'}</h2></div>
     <p class="muted">${aiReady()
       ? `StudyGenius uses Google Gemini${S.config?.model ? ` (${esc(S.config.model)})` : ''} to make flashcards and quizzes, summarize notes, write reviewers and power the AI Tutor.`
-      : 'This site has no Gemini API key yet, so AI features are switched off. Everything else works, and these offline tools are clearly labelled: flashcards from “Term: definition” lines, Smart Study, and quizzes built from your flashcards. The site owner can turn AI on by adding GEMINI_API_KEY on the server.'}</p>
+      : 'This site has no Gemini API key yet, so AI features are switched off. Everything else works, and these offline tools are clearly labelled: flashcards from “Term: definition” lines, Smart Study, and quizzes built from your flashcards. The site owner can turn AI on in Settings → AI by adding a Gemini API key.'}</p>
     <p class="muted small">Your study data is saved privately to your StudyGenius account.</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="closemodal" autofocus>Got it</button></div>`),
 });

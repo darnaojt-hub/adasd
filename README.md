@@ -51,6 +51,11 @@ Railway installs packages and runs `npm start` automatically. The database table
 
 If `GEMINI_API_KEY` is not set, the site still runs in a clearly labelled **demo mode**. AI features are switched off and say so. Offline tools still work: flashcards from "Term: definition" lines (drug cards included), Smart Study, and quizzes built from your flashcards.
 
+
+### Adding the AI key from the website
+
+If you can't reach the Railway dashboard, sign in to your site as the **owner** and open **Settings → AI**. Paste your Gemini API key there. The site checks the key with Google, then stores it encrypted in the database (it needs `SESSION_SECRET`). The owner is the account whose email matches `OWNER_EMAIL`, or the first account created when that is not set. A `GEMINI_API_KEY` variable on the server, if set, is used first.
+
 ## Run it locally
 
 ```bash

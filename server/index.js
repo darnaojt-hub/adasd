@@ -9,6 +9,7 @@ const { initDb, pool } = require('./db');
 const auth = require('./auth');
 const docs = require('./docs');
 const ai = require('./ai');
+const admin = require('./admin');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -46,6 +47,7 @@ app.use('/api/auth', express.json({ limit: '50kb' }), auth.router);
 const dataLimiter = rateLimit({ windowMs: 60 * 1000, limit: 600, keyGenerator: req => req.user.id, standardHeaders: 'draft-7', legacyHeaders: false, message: { code: 'rate_limited', message: 'Too many changes at once. Slow down a little.' } });
 app.use('/api/docs', auth.requireUser, dataLimiter, express.json({ limit: '25mb' }), docs.router);
 app.use('/api/ai', auth.requireUser, express.json({ limit: '24mb' }), ai.router);
+app.use('/api/admin', auth.requireUser, express.json({ limit: '10kb' }), admin.router);
 app.use('/api', (req, res) => res.status(404).json({ code: 'not_found', message: 'Not found.' }));
 
 const pub = path.join(__dirname, '..', 'public');
@@ -64,8 +66,8 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = Number(process.env.PORT || 3000);
-initDb().then(() => {
-  const server = app.listen(PORT, () => console.log(`StudyGenius is running on port ${PORT}${ai.enabled() ? ` with ${ai.MODEL}` : ' in demo mode (no GEMINI_API_KEY)'}`));
+initDb().then(admin.loadSavedKey).then(() => {
+  const server = app.listen(PORT, () => console.log(`StudyGenius is running on port ${PORT}${ai.enabled() ? ` with ${ai.MODEL}` : ' in demo mode (no Gemini key yet)'}`));
   // Finish in-flight requests before a redeploy stops the server.
   const stop = () => { server.close(() => pool.end().finally(() => process.exit(0))); setTimeout(() => process.exit(0), 10000).unref(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);

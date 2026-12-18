@@ -5,12 +5,16 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { query } = require('./db');
 
-const KEY = process.env.GEMINI_API_KEY || '';
+const ENV_KEY = (process.env.GEMINI_API_KEY || '').trim();
+let savedKey = '';
+const currentKey = () => ENV_KEY || savedKey;
+const keySource = () => ENV_KEY ? 'server' : savedKey ? 'settings' : 'none';
+const setSavedKey = k => { savedKey = String(k || '').trim(); };
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const BASE = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
 const DAILY = Number(process.env.AI_DAILY_LIMIT || 150);
 const MAX_TEXT = 300 * 1024;
-const enabled = () => !!KEY;
+const enabled = () => !!currentKey();
 
 const SYSTEM = 'You are the AI inside StudyGenius, a study app for students. Be accurate, clear and encouraging. Follow the requested output format exactly.';
 
@@ -95,7 +99,7 @@ router.post('/', limiter, async (req, res) => {
     const contents = buildContents(input, images);
     await countUse(req.user.id);
     const body = JSON.stringify(requestBody(contents, typeof system === 'string' ? system.slice(0, 40000) : '', !!json));
-    const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': KEY };
+    const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': currentKey() };
     if (!stream) {
       const r = await fetch(`${BASE}/models/${encodeURIComponent(MODEL)}:generateContent`, { method: 'POST', headers, body, signal: ctl.signal });
       if (!r.ok) throw await upstreamError(r);
@@ -137,4 +141,14 @@ router.post('/', limiter, async (req, res) => {
   }
 });
 
-module.exports = { router, enabled, MODEL };
+async function testKey(key) {
+  try {
+    const r = await fetch(`${BASE}/models/${encodeURIComponent(MODEL)}`, { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(15000) });
+    if (r.ok) return { ok: true };
+    if (r.status === 404) return { ok: false, message: `The key works, but the model “${MODEL}” isn’t available to it.` };
+    if (r.status === 429) return { ok: true };
+    return { ok: false, message: 'Google didn’t accept that key. Check that you copied all of it.' };
+  } catch { return { ok: false, message: 'Couldn’t reach Google to check the key. Try again in a moment.' }; }
+}
+
+module.exports = { router, enabled, MODEL, setSavedKey, keySource, currentKey, testKey };
