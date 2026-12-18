@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StudyGenius · AI study buddy for pharmacy students</title>
+<meta name="description" content="StudyGenius helps pharmacy college students study: turn lectures into flashcards and board-exam style quizzes, ask an AI pharmacy tutor, and track progress with spaced repetition.">
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div id="splash" class="splash" aria-label="Loading StudyGenius"><div class="spin big"></div></div>
+<div id="auth" hidden></div>
+<div id="app" hidden>
+ <aside id="side" aria-label="Main navigation">
+  <a class="logo" href="#home" data-act="go" data-tab="home"><span class="logo-owl"><svg width="34" height="34" viewBox="18 4 84 84" aria-hidden="true"><path d="M26 38 20 15l21 13zM94 38l6-23-21 13z" fill="#7c3aed"/><path d="M60 20c27 0 42 20 42 47 0 25-18 43-42 43S18 92 18 67c0-27 15-47 42-47z" fill="#9b6dff"/><circle cx="44" cy="54" r="15.5" fill="#fff"/><circle cx="76" cy="54" r="15.5" fill="#fff"/><circle cx="44" cy="54" r="7.5" fill="#2a1f4d"/><circle cx="76" cy="54" r="7.5" fill="#2a1f4d"/><circle cx="46.5" cy="51" r="2.6" fill="#fff"/><circle cx="78.5" cy="51" r="2.6" fill="#fff"/><path d="M55 65h10l-5 7.5z" fill="#ffb547"/><path d="M60 4 32 15.5 60 27l28-11.5z" fill="#2a1f4d"/></svg></span>StudyGenius</a>
+  <nav id="snav"></nav>
+  <div class="side-foot" id="sfoot"></div>
+ </aside>
+ <div id="main">
+  <header id="top">
+   <span class="mlogo" aria-hidden="true"><svg width="30" height="30" viewBox="18 4 84 84"><path d="M26 38 20 15l21 13zM94 38l6-23-21 13z" fill="#7c3aed"/><path d="M60 20c27 0 42 20 42 47 0 25-18 43-42 43S18 92 18 67c0-27 15-47 42-47z" fill="#9b6dff"/><circle cx="44" cy="54" r="15.5" fill="#fff"/><circle cx="76" cy="54" r="15.5" fill="#fff"/><circle cx="44" cy="54" r="7.5" fill="#2a1f4d"/><circle cx="76" cy="54" r="7.5" fill="#2a1f4d"/><path d="M55 65h10l-5 7.5z" fill="#ffb547"/><path d="M60 4 32 15.5 60 27l28-11.5z" fill="#2a1f4d"/></svg></span>
+   <h1 id="ttl">Home</h1>
+   <button class="aichip" id="aichip" type="button" data-act="aiinfo"><i></i><span>Connecting…</span></button>
+  </header>
+  <div id="banner" role="status"></div>
+  <main id="view" tabindex="-1"></main>
+ </div>
+ <nav id="bnav" aria-label="Main navigation"></nav>
+</div>
+<div id="more" data-act="closemore"><div class="sheet" id="moresheet"></div></div>
+<div id="modal" role="dialog" aria-modal="true"></div>
+<div id="toast" aria-live="polite"></div>
+<input type="file" id="filein" accept=".pdf,.docx,.txt,.md,text/plain,application/pdf" hidden>
+<input type="file" id="imgin" accept="image/png,image/jpeg,image/webp" multiple hidden>
+<input type="file" id="jsonin" accept=".json,application/json" hidden>
+<script src="/js/core.js" defer></script>
+<script src="/js/study.js" defer></script>
+<script src="/js/cards.js" defer></script>
+<script src="/js/quiz.js" defer></script>
+<script src="/js/tutor.js" defer></script>
+<script src="/js/notes.js" defer></script>
+<script src="/js/subjects.js" defer></script>
+<script src="/js/dash.js" defer></script>
+<script src="/js/auth.js" defer></script>
+<script src="/js/main.js" defer></script>
+</body>
+</html>

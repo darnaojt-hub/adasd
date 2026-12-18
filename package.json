@@ -1,0 +1,24 @@
+{
+  "name": "studygenius",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StudyGenius: an AI study website with flashcards, spaced repetition, quizzes, an AI tutor, notes and progress tracking.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.5",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}
